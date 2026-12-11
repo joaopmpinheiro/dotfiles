@@ -1,9 +1,7 @@
-{{ if eq .chezmoi.os "darwin" -}}
 # Set static Homebrew prefix to avoid slow subshells
 # Use "/opt/homebrew" for Apple Silicon, or "/usr/local" for Intel
 BREW_PREFIX="/opt/homebrew"
 
-{{ end -}}
 # QoL aliases
 alias createenv='python3 -m venv venv && source venv/bin/activate'
 alias activate='source venv/bin/activate'
@@ -64,17 +62,12 @@ alias fk='eval $(thefuck $(fc -ln -1 | tail -n 1)); fc -R'
 alias ff='fastfetch'
 
 # bun completions
-{{- if eq .chezmoi.os "darwin" }}
 [ -s "/Users/joaopinheiro/.bun/_bun" ] && source "/Users/joaopinheiro/.bun/_bun"
-{{- else }}
-[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
-{{- end }}
 
 # bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-{{ if eq .chezmoi.os "darwin" -}}
 . "$HOME/.local/bin/env"
 
 # Oh My Posh Initialization (Optimized path) (this one is cool: "onehalf.minimal.omp.json" "huvix.omp.json" "chips.omp.json" -> SUPER COOL BUT SLOW AF)
@@ -85,17 +78,3 @@ eval "$(mise activate zsh)"
 # Plugins (Optimized path)
 source ${BREW_PREFIX}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source ${BREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-{{- else }}
-[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
-
-# Oh My Posh Initialization
-command -v oh-my-posh >/dev/null 2>&1 && eval "$(oh-my-posh init zsh)"
-
-command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
-
-# Plugins (common Linux paths)
-[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-{{- end }}
