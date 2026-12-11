@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# minimal sketchybar — 37px (notch height), vague, yabai
+# minimal sketchybar — auto notch height (37px external), vague, yabai
 # https://github.com/vague-theme/vague.nvim
 
 export PATH="/opt/homebrew/bin:$PATH"
@@ -14,10 +14,13 @@ if sketchybar --query bar 2>/dev/null | jq -e '(.items | length) > 0' >/dev/null
   sketchybar --remove '/.*/'
 fi
 
-# --- Bar: 37px height (38px on notched built-in display), zero chrome ---
+# --- Bar: auto notch height on built-in display, 37px on external, zero chrome ---
+NOTCH_HEIGHT="$("$PLUGIN_DIR/notch_height.sh" --print 2>/dev/null)"
+[ -z "$NOTCH_HEIGHT" ] && NOTCH_HEIGHT=37
+
 sketchybar --bar \
   height=37 \
-  notch_display_height=38 \
+  notch_display_height="$NOTCH_HEIGHT" \
   position=top \
   display=all \
   padding_left=10 \
@@ -40,55 +43,64 @@ SPACES=("1" "2" "3" "4" "5")
 for sid in "${SPACES[@]}"; do
   sketchybar --add item space.$sid left \
     --set space.$sid \
-      label="$sid" \
-      label.font="SF Pro:Bold:13.5" \
-      label.padding_left=6 \
-      label.padding_right=6 \
-      click_script="$HOME/.config/yabai/focus_space.sh $sid"
+    label="$sid" \
+    label.font="SF Pro:Bold:13.5" \
+    label.padding_left=6 \
+    label.padding_right=6 \
+    click_script="$HOME/.config/yabai/focus_space.sh $sid"
 done
 
 # --- Separator + Active App ---
 sketchybar --add item sep left \
   --set sep \
-    label="·" \
-    label.color=$DIM \
-    label.font="SF Pro:Bold:14.0" \
-    label.padding_left=4 \
-    label.padding_right=4 \
-    script="$PLUGIN_DIR/space.sh" \
+  label="·" \
+  label.color=$DIM \
+  label.font="SF Pro:Bold:14.0" \
+  label.padding_left=4 \
+  label.padding_right=4 \
+  script="$PLUGIN_DIR/space.sh" \
   --subscribe sep space_change space_windows_change
 
 sketchybar --add item front_app left \
   --set front_app \
-    label.color=$MUTED \
-    label.font="SF Pro:Medium:13.5" \
-    label.padding_left=2 \
-    script="$PLUGIN_DIR/front_app.sh" \
+  label.color=$MUTED \
+  label.font="SF Pro:Medium:13.5" \
+  label.padding_left=2 \
+  script="$PLUGIN_DIR/front_app.sh" \
   --subscribe front_app front_app_switched space_change
 
 # --- Right: Battery + Clock ---
 sketchybar --add item battery right \
   --set battery \
-    update_freq=60 \
-    icon.drawing=on \
-    icon.font="Hack Nerd Font:Bold:14.0" \
-    icon.color=$FG \
-    icon.padding_left=4 \
-    icon.padding_right=3 \
-    label.font="SF Pro:Medium:13.5" \
-    label.color=$FG \
-    label.padding_left=2 \
-    label.padding_right=6 \
-    script="$PLUGIN_DIR/battery.sh" \
+  update_freq=60 \
+  icon.drawing=on \
+  icon.font="Hack Nerd Font:Bold:14.0" \
+  icon.color=$FG \
+  icon.padding_left=4 \
+  icon.padding_right=3 \
+  label.font="SF Pro:Medium:13.5" \
+  label.color=$FG \
+  label.padding_left=2 \
+  label.padding_right=6 \
+  script="$PLUGIN_DIR/battery.sh" \
   --subscribe battery system_woke power_source_change
 
 sketchybar --add item clock right \
   --set clock \
-    update_freq=30 \
-    label.font="SF Pro:Medium:13.5" \
-    label.color=$FG \
-    label.padding_left=6 \
-    label.padding_right=4 \
-    script="$PLUGIN_DIR/clock.sh"
+  update_freq=30 \
+  label.font="SF Pro:Medium:13.5" \
+  label.color=$FG \
+  label.padding_left=6 \
+  label.padding_right=4 \
+  script="$PLUGIN_DIR/clock.sh"
+
+sketchybar --add item notch_sync left \
+  --set notch_sync \
+  drawing=off \
+  width=0 \
+  padding_left=0 \
+  padding_right=0 \
+  script="$PLUGIN_DIR/notch_height.sh" \
+  --subscribe notch_sync display_change system_woke
 
 sketchybar --update
