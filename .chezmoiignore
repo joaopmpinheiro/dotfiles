@@ -6,6 +6,5 @@ README.md
 .config/yabai
 .config/skhd
 .config/sketchybar
-.config/karabiner
 .config/linearmouse
 {{ end -}}
