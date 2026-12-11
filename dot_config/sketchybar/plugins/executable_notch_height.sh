@@ -4,7 +4,7 @@ export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 detect_notch_height() {
   local h
-  h="$(osascript -l JavaScript -e 'ObjC.import("AppKit"); var screens = ObjC.unwrap($.NSScreen.screens); var maxTop = 0; for (var i = 0; i < screens.length; i++) { var t = screens[i].safeAreaInsets.top; if (t > maxTop) maxTop = t; } maxTop > 0 ? Math.ceil(maxTop) : 37' 2>/dev/null)"
+  h="$(osascript -l JavaScript -e 'ObjC.import("AppKit"); var screens = ObjC.unwrap($.NSScreen.screens); var maxTop = 0; for (var i = 0; i < screens.length; i++) { var t = screens[i].safeAreaInsets.top; if (t > maxTop) maxTop = t; } maxTop > 0 ? Math.floor(maxTop) + 1 : 37' 2>/dev/null)"
   case "$h" in
     ''|*[!0-9]*) h=37 ;;
   esac
