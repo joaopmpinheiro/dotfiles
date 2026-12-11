@@ -1,0 +1,5 @@
+# Off-white foreground & ANSI grey overrides for improved readability
+# Pair with `/theme terminal` in antigravity-cli (`agy`)
+foreground = #edeff4
+palette = 7=#d5dae6
+palette = 8=#7d869c

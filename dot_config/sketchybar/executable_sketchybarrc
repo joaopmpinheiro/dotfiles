@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# minimal sketchybar — 37px (notch height), vague, yabai
+# https://github.com/vague-theme/vague.nvim
+
+export PATH="/opt/homebrew/bin:$PATH"
+
+CONFIG_DIR="$HOME/.config/sketchybar"
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+
+source "$CONFIG_DIR/colors.sh"
+
+# Reset all items to start fresh on reload (skip when bar has no items to avoid cold-start regex warning)
+if sketchybar --query bar 2>/dev/null | jq -e '(.items | length) > 0' >/dev/null 2>&1; then
+  sketchybar --remove '/.*/'
+fi
+
+# --- Bar: 37px height (38px on notched built-in display), zero chrome ---
+sketchybar --bar \
+  height=37 \
+  notch_display_height=38 \
+  position=top \
+  display=all \
+  padding_left=10 \
+  padding_right=10 \
+  color=$BG
+
+# --- Defaults: clean typography, text-only by default ---
+sketchybar --default \
+  padding_left=5 \
+  padding_right=5 \
+  icon.drawing=off \
+  icon.font="SF Pro:Bold:13.5" \
+  label.font="SF Pro:Medium:13.5" \
+  label.color=$FG \
+  label.padding_left=3 \
+  label.padding_right=3
+
+# --- Workspaces (yabai: only spaces 1-5 displayed, S, D, W hidden) ---
+SPACES=("1" "2" "3" "4" "5")
+for sid in "${SPACES[@]}"; do
+  sketchybar --add item space.$sid left \
+    --set space.$sid \
+      label="$sid" \
+      label.font="SF Pro:Bold:13.5" \
+      label.padding_left=6 \
+      label.padding_right=6 \
+      click_script="$HOME/.config/yabai/focus_space.sh $sid"
+done
+
+# --- Separator + Active App ---
+sketchybar --add item sep left \
+  --set sep \
+    label="·" \
+    label.color=$DIM \
+    label.font="SF Pro:Bold:14.0" \
+    label.padding_left=4 \
+    label.padding_right=4 \
+    script="$PLUGIN_DIR/space.sh" \
+  --subscribe sep space_change space_windows_change
+
+sketchybar --add item front_app left \
+  --set front_app \
+    label.color=$MUTED \
+    label.font="SF Pro:Medium:13.5" \
+    label.padding_left=2 \
+    script="$PLUGIN_DIR/front_app.sh" \
+  --subscribe front_app front_app_switched space_change
+
+# --- Right: Battery + Clock ---
+sketchybar --add item battery right \
+  --set battery \
+    update_freq=60 \
+    icon.drawing=on \
+    icon.font="Hack Nerd Font:Bold:14.0" \
+    icon.color=$FG \
+    icon.padding_left=4 \
+    icon.padding_right=3 \
+    label.font="SF Pro:Medium:13.5" \
+    label.color=$FG \
+    label.padding_left=2 \
+    label.padding_right=6 \
+    script="$PLUGIN_DIR/battery.sh" \
+  --subscribe battery system_woke power_source_change
+
+sketchybar --add item clock right \
+  --set clock \
+    update_freq=30 \
+    label.font="SF Pro:Medium:13.5" \
+    label.color=$FG \
+    label.padding_left=6 \
+    label.padding_right=4 \
+    script="$PLUGIN_DIR/clock.sh"
+
+sketchybar --update

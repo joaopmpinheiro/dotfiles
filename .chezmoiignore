@@ -1,0 +1,11 @@
+README.md
+.DS_Store
+
+{{ if ne .chezmoi.os "darwin" -}}
+.zprofile
+.config/yabai
+.config/skhd
+.config/sketchybar
+.config/karabiner
+.config/linearmouse
+{{ end -}}

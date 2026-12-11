@@ -1,0 +1,99 @@
+# ADD BELOW TMUX CONFIGURATIONS
+# Prefix: Ctrl+a instead of Ctrl+b (with C-@ / Ctrl+Space fallback)
+unbind C-b
+set -g prefix C-a 
+bind C-a send-prefix
+set -g prefix2 C-@
+bind C-@ send-prefix
+
+unbind r
+bind r source-file ~/.tmux.conf
+
+set -g mouse on
+set -g status-position top
+set -g allow-passthrough on
+setw -g mode-keys vi
+
+# Scrollback, responsiveness, clipboard, focus, and true colors
+set -g history-limit 50000
+set -sg escape-time 10
+set -g focus-events on
+set -g set-clipboard on
+set -g default-terminal "tmux-256color"
+set -as terminal-features ",*:RGB"
+
+# Shift+Enter / extended keys support (CSI u)
+set -s extended-keys on
+set -s extended-keys-format csi-u
+set -as terminal-features ",*:extkeys"
+
+# 1-based window & pane numbering, and close number gaps automatically
+set -g base-index 1
+setw -g pane-base-index 1
+set -g renumber-windows on
+
+# Intuitive splits & new tab (all open in the current folder)
+bind \\ split-window -h -c "#{pane_current_path}"
+bind - split-window -v -c "#{pane_current_path}"
+bind t new-window -c "#{pane_current_path}"
+bind c new-window -c "#{pane_current_path}"
+
+# Vim-style pane navigation & repeatable resize
+bind h select-pane -L
+bind j select-pane -D
+bind k select-pane -U
+bind l select-pane -R
+bind -r H resize-pane -L 5
+bind -r J resize-pane -D 5
+bind -r K resize-pane -U 5
+bind -r L resize-pane -R 5
+
+{{ if eq .chezmoi.os "darwin" -}}
+# Last-window toggle (prefix l is pane-right) & vi copy-mode -> macOS clipboard
+bind Tab last-window
+bind -T copy-mode-vi v send-keys -X begin-selection
+bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "pbcopy"
+bind -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "pbcopy"
+{{- else }}
+# Last-window toggle (prefix l is pane-right) & vi copy-mode -> Linux clipboard
+bind Tab last-window
+bind -T copy-mode-vi v send-keys -X begin-selection
+bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "if command -v wl-copy >/dev/null; then wl-copy; else xclip -in -selection clipboard; fi"
+bind -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "if command -v wl-copy >/dev/null; then wl-copy; else xclip -in -selection clipboard; fi"
+{{- end }}
+
+# Floating scratch shell & sesh session switcher
+bind g display-popup -E -w 85% -h 85% -d "#{pane_current_path}"
+bind T display-popup -E -b rounded -T " sesh " -w 80% -h 70% '
+{{- if eq .chezmoi.os "darwin" }}
+  export PATH="/opt/homebrew/bin:$PATH"
+{{- end }}
+  pick="$(sesh list --icons | fzf --no-sort --ansi --reverse --prompt "⚡  " \
+    --color "bg:-1,bg+:#2d3f76,gutter:-1,fg:#c8d3f5,fg+:#c8d3f5,hl:#82aaff,hl+:#86e1fc,prompt:#82aaff,pointer:#c099ff,marker:#4fd6be,spinner:#4fd6be,header:#828bb8,info:#828bb8,border:#444a73,separator:#444a73,scrollbar:#444a73" \
+    --header "  ^a all ^t tmux ^g configs ^x zoxide ^d kill ^f find" \
+    --bind "tab:down,btab:up" \
+    --bind "ctrl-a:change-prompt(⚡  )+reload(sesh list --icons)" \
+    --bind "ctrl-t:change-prompt(🪟  )+reload(sesh list -t --icons)" \
+    --bind "ctrl-g:change-prompt(⚙️  )+reload(sesh list -c --icons)" \
+    --bind "ctrl-x:change-prompt(📁  )+reload(sesh list -z --icons)" \
+    --bind "ctrl-f:change-prompt(🔎  )+reload(fd -H -d 2 -t d -E .Trash . ~)" \
+    --bind "ctrl-d:execute(tmux kill-session -t {2..})+change-prompt(⚡  )+reload(sesh list --icons)" \
+    --preview-window "right:55%,border-left" \
+    --preview "sesh preview {}")"
+  [ -n "$pick" ] && sesh connect "$pick"
+'
+
+# List of plugins
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'janoamaral/tokyo-night-tmux'
+set -g @tokyo-night-tmux_theme moon
+set -g @tokyo-night-tmux_window_id_style none
+
+# Other examples:
+# set -g @plugin 'github_username/plugin_name'
+# set -g @plugin 'github_username/plugin_name#branch'
+# set -g @plugin 'git@github.com:user/plugin'
+# set -g @plugin 'git@bitbucket.com:user/plugin'
+
+# Initialize TMUX plugin manager (keep this line at the very bottom of tmux.conf)
+run '~/.tmux/plugins/tpm/tpm'

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+
+# Clear all existing signals on reload to prevent duplicates
+for i in $(yabai -m signal --list 2>/dev/null | jq '.[].index' 2>/dev/null | sort -rn); do
+  yabai -m signal --remove "$i" 2>/dev/null
+done
+
+# SIP-enabled mode: skip window focus animation and reconcile displays on Dock restart
+yabai -m config skip_window_focus_animation on
+yabai -m signal --add label="dock_restart" event=dock_did_restart action="$HOME/.config/yabai/handle_displays.sh --settled"
+
+# Layout & Window Management
+yabai -m config layout bsp
+yabai -m config auto_balance off
+yabai -m config split_ratio 0.50
+yabai -m config window_origin_display focused
+
+# Mouse
+yabai -m config focus_follows_mouse off
+yabai -m config mouse_follows_focus off
+yabai -m config mouse_modifier alt
+yabai -m config mouse_action1 move
+yabai -m config mouse_action2 resize
+
+# Default Gaps & Padding
+yabai -m config window_gap 6
+yabai -m config top_padding 6
+yabai -m config bottom_padding 6
+yabai -m config left_padding 6
+yabai -m config right_padding 6
+
+# Display & Space Management: maintain 1-5 on External/Main, S/D/W on Built-in/Secondary
+yabai -m signal --add label="display_added" event=display_added action="$HOME/.config/yabai/handle_displays.sh --settled"
+yabai -m signal --add label="display_removed" event=display_removed action="$HOME/.config/yabai/handle_displays.sh --settled"
+yabai -m signal --add label="display_moved" event=display_moved action="$HOME/.config/yabai/handle_displays.sh --settled"
+yabai -m signal --add label="space_created" event=space_created action="$HOME/.config/yabai/handle_displays.sh --space-event"
+yabai -m signal --add label="space_destroyed" event=space_destroyed action="$HOME/.config/yabai/handle_displays.sh --space-event"
+yabai -m signal --add label="mission_control_exit" event=mission_control_exit action="$HOME/.config/yabai/handle_displays.sh --space-event"
+# SIP blocks space_created/destroyed; reconcile on space_changed only if S/D/W labels are missing
+yabai -m signal --add label="space_changed_reconcile" event=space_changed action="yabai -m query --spaces 2>/dev/null | jq -e '([.[] | select(.\"is-native-fullscreen\" | not)] | length) as \$n | ([\$n - 5, 3] | min) as \$need | \$need <= 0 or ([.[] | select(.label == \"S\" or .label == \"D\" or .label == \"W\")] | length) >= \$need' >/dev/null 2>&1 || $HOME/.config/yabai/handle_displays.sh --space-event"
+yabai -m signal --add label="system_woke" event=system_woke action="$HOME/.config/yabai/handle_displays.sh --settled"
+
+# Clear existing rules on reload
+for i in $(yabai -m rule --list 2>/dev/null | jq '.[].index' 2>/dev/null | sort -rn); do
+  yabai -m rule --remove "$i" 2>/dev/null
+done
+
+# Floating Rules: Pop-ups, Dialogs & Settings
+yabai -m rule --add app=".*" subrole="^AXSystemDialog$" manage=off
+yabai -m rule --add app=".*" subrole="^AXDialog$" manage=off
+yabai -m rule --add app=".*" title="Preferences$" manage=off
+yabai -m rule --add app=".*" title="Settings$" manage=off
+yabai -m rule --add app="^Raycast$" manage=off
+yabai -m rule --add app="^(System Settings|System Preferences)$" manage=off
+yabai -m rule --add app="^(Calendar|Calculator)$" manage=off
+yabai -m rule --add app="^Archive Utility$" manage=off
+
+# Load user-defined permanent floating app rules (toggled via skhd)
+$HOME/.config/yabai/toggle_permanent_float.sh --load
+
+# Reconcile spaces (1-5, S, D, W), display routing, and dedicated app rules
+$HOME/.config/yabai/handle_displays.sh --immediate
+
+# Follow focus when launching/reopening dedicated workspace apps (and Catalyst WhatsApp activation)
+yabai -m signal --add label="focus_spotify" event=window_created app=".*Spotify.*" action="yabai -m query --windows --window \$YABAI_WINDOW_ID 2>/dev/null | jq -e '.subrole == \"AXStandardWindow\"' >/dev/null && $HOME/.config/yabai/focus_space.sh S"
+yabai -m signal --add label="focus_discord" event=window_created app=".*Discord.*" action="yabai -m query --windows --window \$YABAI_WINDOW_ID 2>/dev/null | jq -e '.subrole == \"AXStandardWindow\"' >/dev/null && $HOME/.config/yabai/focus_space.sh D"
+yabai -m signal --add label="focus_whatsapp" event=window_created app=".*WhatsApp.*" action="yabai -m query --windows --window \$YABAI_WINDOW_ID 2>/dev/null | jq -e '.subrole == \"AXStandardWindow\"' >/dev/null && $HOME/.config/yabai/focus_space.sh W"
+# shortcut: Catalyst WhatsApp ignores AppleSpacesSwitchOnActivate; passive reactivation after Cmd+Q from an empty space also focuses W
+yabai -m signal --add label="activate_whatsapp" event=application_activated app=".*WhatsApp.*" action="yabai -m query --windows 2>/dev/null | jq -e 'any(.[]; .pid == ('\$YABAI_PROCESS_ID') and .subrole == \"AXStandardWindow\" and (.\"is-visible\" | not))' >/dev/null && $HOME/.config/yabai/focus_space.sh W"
+
+# Sketchybar Event Signals (space_change is already handled natively by SketchyBar)
+yabai -m signal --add label="display_changed" event=display_changed action="sketchybar --trigger space_change"
+yabai -m signal --add label="window_created" event=window_created action="sketchybar --trigger space_windows_change"
+yabai -m signal --add label="window_destroyed" event=window_destroyed action="sketchybar --trigger space_windows_change"
+
+# Idle App Power Management (auto-hide after 60s off-space; auto-quit Spotify/Discord/WhatsApp after 10m if idle)
+yabai -m signal --add label="idle_apps_space" event=space_changed action="$HOME/.config/yabai/idle_apps.sh --sync"
+yabai -m signal --add label="idle_apps_display" event=display_changed action="$HOME/.config/yabai/idle_apps.sh --sync"
+yabai -m signal --add label="idle_apps_activated" event=application_activated action="$HOME/.config/yabai/idle_apps.sh --activated \$YABAI_PROCESS_ID"
+"$HOME/.config/yabai/idle_apps.sh" --sync >/dev/null 2>&1 &
+
+echo "yabai configuration loaded."

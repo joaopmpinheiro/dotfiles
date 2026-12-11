@@ -1,0 +1,101 @@
+{{ if eq .chezmoi.os "darwin" -}}
+# Set static Homebrew prefix to avoid slow subshells
+# Use "/opt/homebrew" for Apple Silicon, or "/usr/local" for Intel
+BREW_PREFIX="/opt/homebrew"
+
+{{ end -}}
+# QoL aliases
+alias createenv='python3 -m venv venv && source venv/bin/activate'
+alias activate='source venv/bin/activate'
+alias reqs='pip freeze > requirements.txt'
+alias installreqs='pip install -r requirements.txt'
+alias cd="z"
+alias fs="yazi"
+alias cat="bat"
+unalias tmux 2>/dev/null
+tmux() {
+  if [ $# -eq 0 ]; then
+    command tmux new -As HOME
+  else
+    command tmux "$@"
+  fi
+}
+
+# Startup launch
+eval "$(fzf --zsh)"
+eval "$(zoxide init zsh)"
+
+# FZF Settings
+export FZF_DEFAULT_COMMAND="fd --hidden --strip-cwd-prefix --exclude .git"
+
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+show_file_or_dir_preview='if [ -d {} ]; then eza --tree --color=always {} | head -200; else bat -n --color=always --line-range :500 {}; fi'
+export FZF_CTRL_T_OPTS="--preview '$show_file_or_dir_preview'"
+
+export FZF_ALT_C_COMMAND="fd --type=d --hidden --strip-cwd-prefix --exclude .git"
+export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always {} | head -200' "
+
+_fzf_comprun () {
+ local command=$1
+ shift
+
+ case "$command" in
+  cd)        fzf --preview 'eza --tree --color=always {} | head -200' "$@" ;;
+  *)         fzf --preview "$show_file_or_dir_preview" "$@" ;;
+ esac
+}
+
+_fzf_compgen_path() {
+ fd --hidden --exclude .git . "$1"
+}
+
+_fzf_compgen_dir() {
+ fd --type=d --hidden --exclude .git "$1"
+}
+
+# EZA (Better ls)
+alias ls="eza --tree --level=2 --color=always --long --git --no-filesize --icons=always --no-time --no-user --no-permissions"
+
+# Thefuck alias (Optimized)
+alias fuck='eval $(thefuck $(fc -ln -1 | tail -n 1)); fc -R'
+alias fk='eval $(thefuck $(fc -ln -1 | tail -n 1)); fc -R'
+
+# Fastfetch alias
+alias ff='fastfetch'
+
+# bun completions
+{{- if eq .chezmoi.os "darwin" }}
+[ -s "/Users/joaopinheiro/.bun/_bun" ] && source "/Users/joaopinheiro/.bun/_bun"
+{{- else }}
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
+{{- end }}
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+{{ if eq .chezmoi.os "darwin" -}}
+. "$HOME/.local/bin/env"
+
+# Oh My Posh Initialization (Optimized path) (this one is cool: "onehalf.minimal.omp.json" "huvix.omp.json" "chips.omp.json" -> SUPER COOL BUT SLOW AF)
+eval "$(${BREW_PREFIX}/bin/oh-my-posh init zsh --config ${BREW_PREFIX}/opt/oh-my-posh/themes/probua.minimal.omp.json)"
+
+eval "$(mise activate zsh)"
+
+# Plugins (Optimized path)
+source ${BREW_PREFIX}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source ${BREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+{{- else }}
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+
+# Oh My Posh Initialization
+command -v oh-my-posh >/dev/null 2>&1 && eval "$(oh-my-posh init zsh)"
+
+command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
+
+# Plugins (common Linux paths)
+[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+{{- end }}
