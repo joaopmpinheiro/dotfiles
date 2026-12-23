@@ -20,8 +20,8 @@ tmux() {
 }
 
 # Startup launch
-eval "$(fzf --zsh)"
-eval "$(zoxide init zsh)"
+(( $+commands[fzf] )) && eval "$(fzf --zsh)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
 # FZF Settings
 export FZF_DEFAULT_COMMAND="fd --hidden --strip-cwd-prefix --exclude .git"
@@ -61,20 +61,25 @@ alias fk='eval $(thefuck $(fc -ln -1 | tail -n 1)); fc -R'
 # Fastfetch alias
 alias ff='fastfetch'
 
-# bun completions
-[ -s "/Users/joaopinheiro/.bun/_bun" ] && source "/Users/joaopinheiro/.bun/_bun"
-
 # bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
+[ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
 
-. "$HOME/.local/bin/env"
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
 
 # Oh My Posh Initialization (Optimized path) (this one is cool: "onehalf.minimal.omp.json" "huvix.omp.json" "chips.omp.json" -> SUPER COOL BUT SLOW AF)
-eval "$(${BREW_PREFIX}/bin/oh-my-posh init zsh --config ${BREW_PREFIX}/opt/oh-my-posh/themes/probua.minimal.omp.json)"
+if [ -x "${BREW_PREFIX}/bin/oh-my-posh" ]; then
+  eval "$(${BREW_PREFIX}/bin/oh-my-posh init zsh --config ${BREW_PREFIX}/opt/oh-my-posh/themes/probua.minimal.omp.json)"
+elif (( $+commands[oh-my-posh] )); then
+  eval "$(oh-my-posh init zsh)"
+fi
 
-eval "$(mise activate zsh)"
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 
-# Plugins (Optimized path)
-source ${BREW_PREFIX}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-source ${BREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# Plugins (macOS Homebrew + common Linux paths)
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+  for dir in "${BREW_PREFIX}/share" /usr/share /usr/share/zsh/plugins; do
+    [ -f "$dir/$plugin/$plugin.zsh" ] && source "$dir/$plugin/$plugin.zsh" && break
+  done
+done

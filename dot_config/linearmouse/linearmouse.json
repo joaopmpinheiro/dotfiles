@@ -1,5 +1,5 @@
 {
-  "$schema" : "https:\/\/schema.linearmouse.app\/0.11.4",
+  "$schema" : "https:\/\/schema.linearmouse.app\/0.14.0",
   "schemes" : [
     {
       "if" : {
@@ -31,6 +31,19 @@
         "speed" : {
           "vertical" : 0
         }
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x4093",
+          "serialNumber" : "8C7D930C",
+          "vendorID" : "0x46d"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 1
       }
     }
   ]

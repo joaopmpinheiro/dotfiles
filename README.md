@@ -4,8 +4,16 @@ Managed with [chezmoi](https://www.chezmoi.io/) for macOS and Linux.
 
 ## Setup on a new machine
 
+### macOS
+
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply git@github.com:joaopmpinheiro/dotfiles.git
+brew install chezmoi && chezmoi init --apply joaopmpinheiro
+```
+
+### Linux
+
+```sh
+sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply joaopmpinheiro
 ```
 
 ## Daily workflow
