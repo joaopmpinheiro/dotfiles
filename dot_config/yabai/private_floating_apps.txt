@@ -1,3 +1,5 @@
 Finder
 TextEdit
 Docker Desktop
+Slack
+Preview
